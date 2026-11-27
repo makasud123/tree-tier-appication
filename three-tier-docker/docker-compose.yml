@@ -1,0 +1,52 @@
+services:
+  db:
+    build: ./database
+    container_name: three-tier-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: RootPassword123!
+      MYSQL_DATABASE: app_db
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: Password123!
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - three-tier-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pRootPassword123!"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: three-tier-backend
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_USER: appuser
+      DB_PASSWORD: Password123!
+      DB_NAME: app_db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - three-tier-net
+
+  frontend:
+    build: ./frontend
+    container_name: three-tier-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - three-tier-net
+
+volumes:
+  db_data:
+
+networks:
+  three-tier-net:
+    driver: bridge
